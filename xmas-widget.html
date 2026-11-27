@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Winter & Xmas Widget</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nunito:wght@600;700;800&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: transparent;
+    font-family: 'Nunito', 'Gowun Batang', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 8px;
+  }
+  .card {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    background: linear-gradient(135deg, #f6f4ee 0%, #edf2ea 100%);
+    border: 1.5px solid #d7dfd2;
+    border-radius: 18px;
+    padding: 18px 22px;
+    box-shadow: 0 6px 20px rgba(45, 62, 48, 0.08);
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+  .snow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .flake {
+    position: absolute;
+    top: -12px;
+    color: rgba(130, 155, 134, 0.35);
+    font-size: 12px;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    to { transform: translateY(140px) rotate(180deg); opacity: 0; }
+  }
+  .left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 1;
+  }
+  .date-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #4f6b53;
+    letter-spacing: 0.4px;
+  }
+  .clock {
+    font-size: 30px;
+    font-weight: 800;
+    color: #2b382e;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+  .sub {
+    font-size: 12px;
+    color: #6b7b6e;
+    font-family: 'Gowun Batang', serif;
+  }
+  .right {
+    display: flex;
+    gap: 10px;
+    z-index: 1;
+  }
+  .pill {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid #dde4d9;
+    border-radius: 14px;
+    padding: 10px 14px;
+    text-align: center;
+    min-width: 92px;
+  }
+  .pill.xmas {
+    border-color: #e7c9c5;
+    background: rgba(255, 249, 248, 0.9);
+  }
+  .pill-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #718074;
+    margin-bottom: 2px;
+  }
+  .pill.xmas .pill-label { color: #b54842; }
+  .pill-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: #2d3d30;
+  }
+  .pill.xmas .pill-val { color: #9c332e; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="snow" id="snow"></div>
+  <div class="left">
+    <div class="date-badge" id="dateStr">🎄 2026. 11. 28 SAT</div>
+    <div class="clock" id="clockStr">03:58</div>
+    <div class="sub">warm winter days, small steps ✨</div>
+  </div>
+  <div class="right">
+    <div class="pill xmas">
+      <div class="pill-label">🎅 CHRISTMAS</div>
+      <div class="pill-val" id="xmasD">D-27</div>
+    </div>
+    <div class="pill">
+      <div class="pill-label">🎯 GOAL D-DAY</div>
+      <div class="pill-val" id="goalD">D-50</div>
+    </div>
+  </div>
+</div>
+<script>
+  function update() {
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul' }));
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const days = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('dateStr').textContent = `🎄 ${y}. ${m}. ${d} ${days[now.getDay()]}`;
+    document.getElementById('clockStr').textContent = `${hh}:${mm}`;
+
+    const today = new Date(y, now.getMonth(), now.getDate());
+    const xmas = new Date(y, 11, 25);
+    const goal = new Date(2027, 0, 17);
+    const dx = Math.ceil((xmas - today) / 86400000);
+    const dg = Math.ceil((goal - today) / 86400000);
+    document.getElementById('xmasD').textContent = dx === 0 ? 'D-DAY' : (dx > 0 ? `D-${dx}` : `D+${-dx}`);
+    document.getElementById('goalD').textContent = dg === 0 ? 'D-DAY' : (dg > 0 ? `D-${dg}` : `D+${-dg}`);
+  }
+  update();
+  setInterval(update, 15000);
+
+  const snow = document.getElementById('snow');
+  for (let i = 0; i < 14; i++) {
+    const f = document.createElement('span');
+    f.className = 'flake';
+    f.textContent = i % 2 === 0 ? '❄' : '•';
+    f.style.left = (Math.random() * 96) + '%';
+    f.style.animationDuration = (4 + Math.random() * 5) + 's';
+    f.style.animationDelay = (-Math.random() * 6) + 's';
+    snow.appendChild(f);
+  }
+</script>
+</body>
+</html>
