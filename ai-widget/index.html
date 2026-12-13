@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>아노코 AI 사용량 위젯</title>
+  <style>
+    :root {
+      --bg-page: #fdf8fb;
+      --card-bg: #ffffff;
+      --card-border: #f3e4ee;
+      --sub-bg: #fffafd;
+      --sub-border: #f5e9f1;
+      --text-main: #2d2430;
+      --text-sub: #7b6d7f;
+      --text-muted: #a395a8;
+      --muse-color: #7c5cfa;
+      --muse-track: #ece7fe;
+      --momo-color: #ff6b9e;
+      --momo-track: #ffe6ef;
+      --shadow: 0 10px 28px rgba(176, 128, 165, 0.14);
+      --pill-bg: #fff0f6;
+      --pill-text: #d64b82;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-page: #141118;
+        --card-bg: #1e1924;
+        --card-border: #332a3d;
+        --sub-bg: #251f2c;
+        --sub-border: #382e42;
+        --text-main: #f6eff9;
+        --text-sub: #bcaeC2;
+        --text-muted: #8a7c91;
+        --muse-color: #a38bff;
+        --muse-track: #31274a;
+        --momo-color: #ff85b1;
+        --momo-track: #422534;
+        --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        --pill-bg: #362230;
+        --pill-text: #ff9ec2;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .widget {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 26px;
+      padding: 16px 15px 15px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .widget::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(124, 92, 250, 0.06), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(255, 107, 158, 0.08), transparent 45%);
+      pointer-events: none;
+    }
+
+    .header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .deco {
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    .updated {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .panel {
+      background: var(--sub-bg);
+      border: 1.2px solid var(--sub-border);
+      border-radius: 20px;
+      padding: 13px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+      user-select: none;
+    }
+
+    .panel:active {
+      transform: scale(0.98);
+    }
+
+    .ring-box {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .ring-svg {
+      width: 96px;
+      height: 96px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke-width: 9;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke-width: 9;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s ease;
+    }
+
+    .muse .ring-track { stroke: var(--muse-track); }
+    .muse .ring-progress { stroke: var(--muse-color); }
+    .momo .ring-track { stroke: var(--momo-track); }
+    .momo .ring-progress { stroke: var(--momo-color); }
+
+    .pct-text {
+      position: absolute;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-main);
+    }
+
+    .anoko-badge {
+      position: absolute;
+      right: -6px;
+      bottom: -4px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .anoko-badge img {
+      width: 120%;
+      height: 120%;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .ai-name {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 3px;
+      letter-spacing: -0.01em;
+    }
+
+    .muse .ai-name { color: var(--muse-color); }
+    .momo .ai-name { color: var(--momo-color); }
+
+    .sub-line {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .reset-line {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 탭 시 열리는 깔끔한 미니 편집 바 */
+    .editor {
+      display: none;
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 16px;
+      background: var(--sub-bg);
+      border: 1.2px solid var(--sub-border);
+      position: relative;
+      z-index: 2;
+    }
+
+    .editor.open {
+      display: block;
+      animation: fadeSlide 0.16s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .editor-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .editor-close {
+      border: none;
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .editor-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .editor-range {
+      flex: 1;
+      accent-color: var(--momo-color);
+    }
+
+    .editor-range.is-muse {
+      accent-color: var(--muse-color);
+    }
+
+    .editor-num {
+      width: 52px;
+      text-align: center;
+      padding: 4px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--sub-border);
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .quick-btns {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      justify-content: flex-end;
+    }
+
+    .qbtn {
+      border: 1px solid var(--sub-border);
+      background: var(--card-bg);
+      color: var(--text-sub);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div class="header">
+      <div class="title-wrap">
+        <span class="title">AI 사용량</span>
+        <span class="deco">🩷⭐</span>
+      </div>
+      <span class="updated" id="updatedAt">기준 --월 --일 --:--</span>
+    </div>
+
+    <div class="grid">
+      <div class="panel muse" id="panelMuse" onclick="openEditor('muse')">
+        <div class="ring-box">
+          <svg class="ring-svg" viewBox="0 0 100 100">
+            <circle class="ring-track" cx="50" cy="50" r="41" />
+            <circle class="ring-progress" id="ringMuse" cx="50" cy="50" r="41" />
+          </svg>
+          <span class="pct-text" id="pctMuse">7%</span>
+          <div class="anoko-badge">
+            <img src="./anoko_1.gif" alt="아노코 댄스" />
+          </div>
+        </div>
+        <div class="ai-name">Muse</div>
+        <div class="sub-line" id="subMuse">주간 7%</div>
+        <div class="reset-line" id="resetMuse">리셋 12/17 오전 7:45</div>
+      </div>
+
+      <div class="panel momo" id="panelMomo" onclick="openEditor('momo')">
+        <div class="ring-box">
+          <svg class="ring-svg" viewBox="0 0 100 100">
+            <circle class="ring-track" cx="50" cy="50" r="41" />
+            <circle class="ring-progress" id="ringMomo" cx="50" cy="50" r="41" />
+          </svg>
+          <span class="pct-text" id="pctMomo">0%</span>
+          <div class="anoko-badge">
+            <img src="./anoko_2.gif" alt="아노코 흐뭇" />
+          </div>
+        </div>
+        <div class="ai-name">모모</div>
+        <div class="sub-line" id="subMomo">오늘 0%</div>
+        <div class="reset-line" id="resetMomo">새벽 4시 리셋 계산 중...</div>
+      </div>
+    </div>
+
+    <div class="editor" id="editorBox">
+      <div class="editor-top">
+        <span id="editorTitle">모모 사용량 수정</span>
+        <button class="editor-close" onclick="closeEditor()">완료</button>
+      </div>
+      <div class="editor-controls">
+        <input type="range" min="0" max="100" value="0" class="editor-range" id="editorRange" oninput="onSliderInput(this.value)" />
+        <input type="number" min="0" max="100" value="0" class="editor-num" id="editorNum" oninput="onNumInput(this.value)" />
+      </div>
+      <div class="quick-btns">
+        <button class="qbtn" onclick="bump(-10)">-10%</button>
+        <button class="qbtn" onclick="bump(10)">+10%</button>
+        <button class="qbtn" onclick="setVal(0)">0% 리셋</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const R = 41;
+    const CIRC = 2 * Math.PI * R;
+
+    const STORAGE_KEY = "anoko_ai_usage_v1";
+    let state = { muse: 7, momo: 0 };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && typeof saved.muse === "number" && typeof saved.momo === "number") {
+        state = saved;
+      }
+    } catch (e) {}
+
+    let activeTarget = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function setRing(el, pct) {
+      el.style.strokeDasharray = CIRC;
+      const offset = CIRC * (1 - Math.max(0, Math.min(100, pct)) / 100);
+      el.style.strokeDashoffset = offset;
+    }
+
+    function renderUsage() {
+      document.getElementById("pctMuse").textContent = state.muse + "%";
+      document.getElementById("subMuse").textContent = "주간 " + state.muse + "%";
+      setRing(document.getElementById("ringMuse"), state.muse);
+
+      document.getElementById("pctMomo").textContent = state.momo + "%";
+      document.getElementById("subMomo").textContent = "오늘 " + state.momo + "%";
+      setRing(document.getElementById("ringMomo"), state.momo);
+    }
+
+    function getNext4AM(now) {
+      const target = new Date(now);
+      target.setHours(4, 0, 0, 0);
+      if (now >= target) {
+        target.setDate(target.getDate() + 1);
+      }
+      return target;
+    }
+
+    function getNextThursday745(now) {
+      // 목요일 = 4, 오전 7:45
+      const target = new Date(now);
+      const day = target.getDay();
+      let diff = (4 - day + 7) % 7;
+      target.setDate(target.getDate() + diff);
+      target.setHours(7, 45, 0, 0);
+      if (now >= target) {
+        target.setDate(target.getDate() + 7);
+      }
+      return target;
+    }
+
+    function updateClocks() {
+      const now = new Date();
+      const mm = now.getMonth() + 1;
+      const dd = now.getDate();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mi = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("updatedAt").textContent = `기준 ${mm}월 ${dd}일 ${hh}:${mi}`;
+
+      const next4 = getNext4AM(now);
+      let sec = Math.max(0, Math.floor((next4 - now) / 1000));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      document.getElementById("resetMomo").innerHTML = `새벽 4시 리셋까지<br>${h}시간 ${m}분 ${s}초`;
+
+      const nextThu = getNextThursday745(now);
+      const tm = nextThu.getMonth() + 1;
+      const td = nextThu.getDate();
+      document.getElementById("resetMuse").textContent = `리셋 ${tm}/${td} 오전 7:45`;
+    }
+
+    function openEditor(target) {
+      activeTarget = target;
+      const box = document.getElementById("editorBox");
+      const title = document.getElementById("editorTitle");
+      const range = document.getElementById("editorRange");
+      const num = document.getElementById("editorNum");
+
+      title.textContent = target === "muse" ? "Muse 주간 사용량 수정 (%)" : "모모 오늘 사용량 수정 (%)";
+      range.className = "editor-range" + (target === "muse" ? " is-muse" : "");
+      range.value = state[target];
+      num.value = state[target];
+      box.classList.add("open");
+    }
+
+    function closeEditor() {
+      document.getElementById("editorBox").classList.remove("open");
+      activeTarget = null;
+    }
+
+    function setVal(val) {
+      if (!activeTarget) return;
+      const v = Math.max(0, Math.min(100, parseInt(val || 0, 10)));
+      state[activeTarget] = v;
+      document.getElementById("editorRange").value = v;
+      document.getElementById("editorNum").value = v;
+      saveState();
+      renderUsage();
+    }
+
+    function onSliderInput(v) { setVal(v); }
+    function onNumInput(v) { setVal(v); }
+    function bump(delta) {
+      if (!activeTarget) return;
+      setVal(state[activeTarget] + delta);
+    }
+
+    renderUsage();
+    updateClocks();
+    setInterval(updateClocks, 1000);
+  </script>
+</body>
+</html>
